@@ -10,7 +10,7 @@
 
 use serde::Deserialize;
 
-use aiken_mcp_core::diagnostic::{Diagnostic, Severity};
+use aiken_mcp_core::diagnostic::{Diagnostic, Severity, SourceSpan};
 use aiken_mcp_core::runner::{TestResult, TX_CPU_LIMIT, TX_MEM_LIMIT};
 
 fn mem_pct(mem: Option<u64>) -> Option<f64> {
@@ -48,6 +48,120 @@ fn try_parse_diag_line(line: &str) -> Option<Diagnostic> {
         message: rest.trim().to_string(),
         span: None,
         code: None,
+    })
+}
+
+/// Parse Aiken's miette-style diagnostic report.
+///
+/// This is the human-readable report Aiken prints to a TTY. The non-TTY
+/// (piped) run emits JSON test results but NO compile-error text, so we re-run
+/// under a PTY and feed the (ANSI-stripped) output here.
+///
+/// Layout per diagnostic, after ANSI stripping. Errors open with a code line
+/// ("Error aiken::check::type_mismatch"), then a severity-marker line (U+00D7),
+/// then the real message on a U+2570 U+2500 U+25B6 line, then a span line of
+/// the form U+256D U+2500 "[path:line:col]". Warnings open at a U+26A0 marker
+/// line that already carries the message and have no aiken code line.
+pub fn parse_miette(text: &str) -> Vec<Diagnostic> {
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out = Vec::new();
+    let mut pending_code: Option<String> = None;
+    let mut i = 0;
+    while i < lines.len() {
+        let t = lines[i].trim();
+
+        if let Some(code) = parse_miette_code(t) {
+            pending_code = Some(code);
+            i += 1;
+            continue;
+        }
+
+        let severity = miette_severity(t);
+        let Some(severity) = severity else {
+            i += 1;
+            continue;
+        };
+
+        // Message starts as the text trailing the marker; for errors the real
+        // message lives on the following `\-->` line, so prefer that.
+        let mut message = strip_marker(t).to_string();
+        let code = if severity == Severity::Error {
+            pending_code.take()
+        } else {
+            None
+        };
+        let mut span = None;
+
+        let mut j = i + 1;
+        while j < lines.len() {
+            let tj = lines[j].trim();
+            if miette_severity(tj).is_some() || parse_miette_code(tj).is_some() {
+                break;
+            }
+            if let Some(arrow_msg) = tj.strip_prefix("\u{2570}\u{2500}\u{25b6}") {
+                let m = arrow_msg.trim();
+                if !m.is_empty() {
+                    message = m.to_string();
+                }
+            }
+            if span.is_none() {
+                if let Some(s) = parse_miette_span(tj) {
+                    span = Some(s);
+                }
+            }
+            j += 1;
+        }
+
+        out.push(Diagnostic {
+            severity,
+            message,
+            span,
+            code,
+        });
+        i = j;
+    }
+    out
+}
+
+/// Severity from a miette marker line: `x` (U+00D7) is an error, the warning
+/// sign (U+26A0) is a warning. Returns None for any other line.
+fn miette_severity(trimmed: &str) -> Option<Severity> {
+    if trimmed.starts_with('\u{00d7}') {
+        Some(Severity::Error)
+    } else if trimmed.starts_with('\u{26a0}') {
+        Some(Severity::Warning)
+    } else {
+        None
+    }
+}
+
+fn strip_marker(trimmed: &str) -> &str {
+    trimmed
+        .trim_start_matches(['\u{00d7}', '\u{26a0}'])
+        .trim()
+}
+
+/// Extract the `aiken::...` code from an `Error aiken::check::type_mismatch`
+/// header line.
+fn parse_miette_code(trimmed: &str) -> Option<String> {
+    let rest = trimmed.strip_prefix("Error")?.trim_start();
+    let code = rest.split_whitespace().next()?;
+    code.starts_with("aiken::").then(|| code.to_string())
+}
+
+/// Parse a span from the `|-[path:line:col]` box-drawing line.
+fn parse_miette_span(trimmed: &str) -> Option<SourceSpan> {
+    // The line opens with U+256D U+2500 '[' before the location.
+    let after = trimmed.split_once("\u{256d}\u{2500}[")?.1;
+    let inner = after.split_once(']')?.0;
+    let (rest, col) = inner.rsplit_once(':')?;
+    let (path, line) = rest.rsplit_once(':')?;
+    Some(SourceSpan {
+        file: path.to_string(),
+        line: line.parse().ok()?,
+        column: col.parse().ok()?,
+        end_line: None,
+        end_column: None,
     })
 }
 
@@ -189,6 +303,50 @@ mod tests {
         assert_eq!(tests.len(), 2);
         assert!(tests[0].passed);
         assert!(!tests[1].passed);
+    }
+
+    #[test]
+    fn parses_miette_error_and_warning() {
+        // ANSI-stripped miette report (a todo warning, then a type error),
+        // matching the real `aiken check` TTY output.
+        let report = "\
+  \u{26a0} I found a todo left in the code.
+    \u{256d}\u{2500}[./validators/placeholder.ak:9:5]
+ 9 \u{2502}     todo @\"mint logic goes here\"
+    \u{2570}\u{2500}\u{2500}\u{2500}\u{2500}
+  help: You probably want to replace that with actual code.
+
+        Error aiken::check::type_mismatch (link)
+
+  \u{00d7} While trying to make sense of your code...
+  \u{2570}\u{2500}\u{25b6} I struggled to unify the types of two expressions.
+
+   \u{256d}\u{2500}[./lib/akprobe.ak:2:16]
+ 2 \u{2502}   let x: Int = \"not an int\"
+   \u{2570}\u{2500}\u{2500} expected type 'Int'
+   \u{2570}\u{2500}\u{2500}\u{2500}\u{2500}
+  help: I am inferring the following type:
+";
+        let diags = parse_miette(report);
+        assert_eq!(diags.len(), 2, "want one warning and one error");
+
+        let warn = &diags[0];
+        assert_eq!(warn.severity, Severity::Warning);
+        assert!(warn.message.contains("todo"));
+        assert_eq!(warn.code, None);
+        let wspan = warn.span.as_ref().expect("warning span");
+        assert_eq!(wspan.file, "./validators/placeholder.ak");
+        assert_eq!(wspan.line, 9);
+        assert_eq!(wspan.column, 5);
+
+        let err = &diags[1];
+        assert_eq!(err.severity, Severity::Error);
+        assert!(err.message.contains("unify"), "got: {}", err.message);
+        assert_eq!(err.code.as_deref(), Some("aiken::check::type_mismatch"));
+        let espan = err.span.as_ref().expect("error span");
+        assert_eq!(espan.file, "./lib/akprobe.ak");
+        assert_eq!(espan.line, 2);
+        assert_eq!(espan.column, 16);
     }
 
     #[test]
