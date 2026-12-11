@@ -22,6 +22,11 @@ pub struct CorpusEntry {
     pub description: Option<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    /// Concrete patterns / capabilities this repo demonstrates. Used by LLMs
+    /// to route a task to the right repo before any grep. Each bullet is a
+    /// short noun phrase.
+    #[serde(default)]
+    pub demonstrates: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

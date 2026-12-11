@@ -1,12 +1,14 @@
 # Curated list of Aiken codebases by high-expertise authors.
 #
 # Add an entry per repo. Fields:
-#   name:        slug used as directory name when sync-corpus.sh clones
-#   url:         git URL (https or ssh)
-#   author:      individual or org maintaining the repo
-#   tags:        topics; useful for `aiken_corpus_list` filtering
-#   description: one-liner
-#   notes:       (optional) what to study, what's interesting, gotchas
+#   name:         slug used as directory name when sync-corpus.sh clones
+#   url:          git URL (https or ssh)
+#   author:       individual or org maintaining the repo
+#   tags:         topics, useful for `aiken_corpus_list` filtering
+#   description:  one-liner
+#   notes:        (optional) what to study, what's interesting, gotchas
+#   demonstrates: (optional) concrete patterns this repo exemplifies, used by
+#                 LLMs to pick the right repo before any grep
 #
 # Sync via `scripts/sync-corpus.sh /path/to/dir`. Then
 # `AIKEN_MCP_CORPUS=/path/to/dir/aiken-stdlib:/path/to/dir/midnight-reserve-contracts:...`
@@ -18,6 +20,13 @@ author = "aiken-lang"
 tags = ["stdlib", "primitives"]
 description = "Official Aiken standard library."
 notes = "Canonical reference for idiomatic Aiken. Read first."
+demonstrates = [
+  "list / dict / set / option / pair primitives",
+  "bytearray utilities (to_int_big_endian, to_int_little_endian, slice, test_bit MSB-first)",
+  "math, hashing (blake2b_256, sha2_256, sha3_256), crypto helpers",
+  "ScriptContext / Transaction / OutputReference accessors",
+  "interval / posix-time helpers",
+]
 
 [[entries]]
 name = "aiken-prelude"
@@ -26,6 +35,10 @@ author = "aiken-lang"
 tags = ["stdlib", "primitives"]
 description = "Aiken prelude (auto-imported)."
 notes = "Lower-level than stdlib. Read for built-in types + base ops."
+demonstrates = [
+  "auto-imported types (Bool, Int, ByteArray, Option, Pair, Ordering, Data)",
+  "low-level builtins exposed to user code",
+]
 
 [[entries]]
 name = "merkle-patricia-forestry"
@@ -34,6 +47,12 @@ author = "aiken-lang"
 tags = ["merkle", "patricia", "trie", "audited", "high-priority"]
 description = "Aiken + Node.js libs for Merkle Patricia Tries on Cardano."
 notes = "Production-grade Aiken impl of Patricia trie work. HIGH PRIORITY for trie verifier porting."
+demonstrates = [
+  "Merkle Patricia Forestry verifier",
+  "step-wise trie proof encoding / decoding",
+  "insertion + deletion proof flows",
+  "nibble-path traversal with exec-budget awareness",
+]
 
 [[entries]]
 name = "aiken-sparse-merkle-tree"
@@ -42,6 +61,11 @@ author = "aiken-lang"
 tags = ["merkle", "sparse", "validator"]
 description = "Sparse Merkle tree library focused on efficient on-chain proofs."
 notes = "Reference for ordered-merkle-tree patterns."
+demonstrates = [
+  "sparse Merkle tree on-chain",
+  "membership / non-membership proofs",
+  "ordered Merkle tree pattern",
+]
 
 [[entries]]
 name = "aiken-fuzz"
@@ -50,6 +74,11 @@ author = "aiken-lang"
 tags = ["testing", "fuzz", "property-testing"]
 description = "Fuzzers for property-based testing in Aiken."
 notes = "Read for test-writing patterns + Aiken's PBT harness."
+demonstrates = [
+  "property-based test harness (use aiken/fuzz)",
+  "Fuzzer combinators (any_int, list, bytearray, constant, map, and_then)",
+  "shrinking + counterexample reporting",
+]
 
 [[entries]]
 name = "aiken-staking"
@@ -58,6 +87,11 @@ author = "aiken-lang"
 tags = ["staking", "delegation", "stake-validator"]
 description = "Stateful redelegation by tying delegation credential to spend validator."
 notes = "Reference for stake-validator multiplexing pattern."
+demonstrates = [
+  "stake-validator multiplexing",
+  "delegation credential redelegation pattern",
+  "spend-and-stake co-validator design",
+]
 
 [[entries]]
 name = "midnight-reserve-contracts"
@@ -66,6 +100,13 @@ author = "Kasey/microproofs"
 tags = ["beefy", "mmr", "merkle", "bridge", "audited", "high-priority"]
 description = "Cardano-side BEEFY authority tracker for Midnight. TxPipe-audited."
 notes = "Reference impl of multi-member Merkle proofs, MMR walks, BEEFY signature verify, two-stage upgradable contracts. Highest-quality bridge primitives in Aiken."
+demonstrates = [
+  "BEEFY authority-set verification (ECDSA + ed25519 signatures)",
+  "MMR (Merkle Mountain Range) walks + proof verification",
+  "multi-member Merkle proofs (commitment + witness list)",
+  "two-stage upgradable contracts",
+  "audited bridge-primitive code patterns",
+]
 
 [[entries]]
 name = "fortuna"
@@ -74,6 +115,12 @@ author = "microproofs"
 tags = ["mining", "pow", "validator"]
 description = "PoW-style minting validator (TUNA). Cardano onchain randomness source."
 notes = "Worth studying for tight exec-budget code paths."
+demonstrates = [
+  "PoW mint validator (sha256 difficulty)",
+  "tight exec-budget code patterns",
+  "block-difficulty + nonce bookkeeping",
+  "onchain randomness source design",
+]
 
 [[entries]]
 name = "sundae-contracts"
@@ -82,6 +129,12 @@ author = "SundaeSwap-finance"
 tags = ["dex", "amm", "pool", "production"]
 description = "Production DEX validators (SundaeSwap V3)."
 notes = "Mature production AMM in Aiken. Read for batched-order patterns + datum design."
+demonstrates = [
+  "production AMM (constant-product) validator",
+  "batched-order datum design",
+  "pool / order / settlement script split",
+  "fee + protocol-treasury accounting",
+]
 
 [[entries]]
 name = "anastasia-aiken-design-patterns"
@@ -90,6 +143,12 @@ author = "Anastasia Labs"
 tags = ["patterns", "linked-list", "merkle", "validators"]
 description = "Curated Aiken design patterns (linked lists, merkle trees, multi-stake-validators)."
 notes = "Closest thing to a canonical pattern reference for Aiken."
+demonstrates = [
+  "linked-list on-chain pattern",
+  "Merkle tree starter pattern",
+  "multi-stake-validator dispatch",
+  "withdraw-zero trick + script-hash chaining",
+]
 
 [[entries]]
 name = "anastasia-aiken-merkle-tree"
@@ -98,6 +157,10 @@ author = "Anastasia Labs"
 tags = ["merkle", "tree"]
 description = "Anastasia Labs Aiken merkle tree library."
 notes = "Compare with aiken-lang/sparse-merkle-tree."
+demonstrates = [
+  "alternative Merkle tree impl (compare against aiken-lang/sparse-merkle-tree)",
+  "concat-and-hash construction",
+]
 
 [[entries]]
 name = "anastasia-aiken-trie"
@@ -105,7 +168,11 @@ url = "https://github.com/Anastasia-Labs/aiken-trie.git"
 author = "Anastasia Labs"
 tags = ["trie", "merkle", "validator"]
 description = "Anastasia Labs Aiken trie library."
-notes = "Alternative trie impl; compare with merkle-patricia-forestry."
+notes = "Alternative trie impl, compare with merkle-patricia-forestry."
+demonstrates = [
+  "alternative trie impl (compare against aiken-lang/merkle-patricia-forestry)",
+  "node parsing + path walks in Aiken",
+]
 
 [[entries]]
 name = "anastasia-aiken-linked-list"
@@ -114,6 +181,10 @@ author = "Anastasia Labs"
 tags = ["linked-list", "list", "ordered"]
 description = "On-chain linked list pattern."
 notes = "Standalone version of linked-list pattern from anastasia-aiken-design-patterns."
+demonstrates = [
+  "standalone on-chain linked list",
+  "insert / delete / next-pointer node validators",
+]
 
 [[entries]]
 name = "anastasia-upgradable-multisig"
@@ -122,6 +193,11 @@ author = "Anastasia Labs"
 tags = ["multisig", "upgrade", "governance"]
 description = "Upgradable multisig contract with adjustable thresholds + dynamic signer set."
 notes = "Reference for multisig + threshold + upgrade combo."
+demonstrates = [
+  "threshold multisig validator with dynamic signer set",
+  "upgrade flow (add / remove signer, change threshold)",
+  "governance-style action types",
+]
 
 [[entries]]
 name = "amaru"
@@ -130,6 +206,10 @@ author = "TxPipe / pragma-org"
 tags = ["node", "ledger", "rust"]
 description = "Cardano node rewrite. Not Aiken itself, but governs ledger rules Aiken validators interact with."
 notes = "Read for ledger-rule context. Skip for Aiken-only patterns."
+demonstrates = [
+  "Cardano ledger rules (Rust, not Aiken)",
+  "block + transaction validation pipeline",
+]
 
 [[entries]]
 name = "polytope-merkle-trees"
@@ -137,4 +217,8 @@ url = "https://github.com/polytope-labs/solidity-merkle-trees.git"
 author = "Polytope Labs"
 tags = ["merkle", "patricia", "trie", "substrate", "reference"]
 description = "Solidity reference impl of Substrate Merkle Patricia trie verifier."
-notes = "Not Aiken — Solidity. Listed because it's the canonical port target for Substrate-Patricia-trie verification work."
+notes = "Not Aiken, Solidity. Listed because it's the canonical port target for Substrate-Patricia-trie verification work."
+demonstrates = [
+  "Substrate Merkle Patricia trie verifier (Solidity reference)",
+  "RLP / SCALE node decoding (port target)",
+]

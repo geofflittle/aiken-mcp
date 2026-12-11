@@ -377,13 +377,22 @@ impl ServerHandler for AikenMcpServer {
         .with_server_info(Implementation::from_build_env())
         .with_protocol_version(ProtocolVersion::V_2024_11_05)
         .with_instructions(
-            "Aiken MCP tools. Recommended workflow:\n\
+            "Aiken MCP tools.\n\
              \n\
-             - After every edit to an .ak file: aiken_check (compile + tests + per-test exec budget in one call) + aiken_fmt (format the source you just wrote).\n\
+             Aiken is a niche language. Most training-data Aiken is wrong, outdated, or pre-stdlib. Default to LOW confidence on what you remember and HIGH confidence on what these tools surface.\n\
+             \n\
+             BEFORE writing any non-trivial Aiken (validator, recursive function, off-chain serialization, hashing, exec-budget-sensitive code):\n\
+             1. Call aiken_corpus_list (optionally with a tag filter). Read each entry's `demonstrates` bullets and pick the 1-3 repos closest to your task.\n\
+             2. Call aiken_pattern_search with a literal pattern (it's plain ripgrep regex over .ak files in AIKEN_MCP_CORPUS, no auto-escaping) scoped by the picked repos when possible. Prefer concrete identifiers (fn names, type names, builtin calls) over English phrases.\n\
+             3. Call aiken_symbol_lookup for named entities (function / type / constant). Query by exact name when known; doc-comment search is best-effort.\n\
+             4. Only then write code. Match the style of the closest hit.\n\
+             \n\
+             AFTER every edit to an .ak file:\n\
+             - aiken_check (compile + tests + per-test exec budget in one call).\n\
+             - aiken_fmt on the source you just wrote.\n\
              - If aiken_check reports `success: false` with empty diagnostics, retry with `clean: true` to wipe the build cache.\n\
-             - Before referencing a symbol from another module or a stdlib: aiken_symbol_lookup. Query by name OR by topic (e.g. 'merkle proof'); matches the symbol's doc comment too.\n\
-             - To learn idiomatic patterns from real codebases: aiken_pattern_search (ripgrep over AIKEN_MCP_CORPUS) and aiken_corpus_list (curated repo manifest with tags).\n\
-             - At integration time: aiken_build + aiken_blueprint (parse plutus.json, CIP-57).\n\
+             \n\
+             At integration time: aiken_build + aiken_blueprint (parse plutus.json, CIP-57).\n\
              \n\
              Less common:\n\
              - aiken_hover / aiken_completions / aiken_definition: LSP queries for interactive coding (file/line/column, zero-based).\n\

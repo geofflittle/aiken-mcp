@@ -10,13 +10,16 @@ An MCP server that gives LLM coding assistants (Claude Code, Cursor, etc.) hands
 | Format + scaffold | `aiken_fmt`, `aiken_new` |
 | Type-aware queries (LSP) | `aiken_hover`, `aiken_completions`, `aiken_definition` |
 | Inspect artifacts | `aiken_blueprint` (CIP-57 plutus.json), `aiken_uplc` |
-| Learn from real code | `aiken_corpus_list`, `aiken_pattern_search`, `aiken_symbol_lookup` |
+| Learn from real code | `aiken_corpus_list` (curated repos + `demonstrates` bullets per repo), `aiken_pattern_search` (ripgrep over `AIKEN_MCP_CORPUS`), `aiken_symbol_lookup` |
 | Reference + recovery | `aiken_docs` (aiken-lang.org with cache), `aiken_explain` (canonical error fixes) |
 | Meta | `aiken_version` |
 
 The corpus tools index curated high-quality Aiken codebases (aiken-lang/stdlib, microproofs, Anastasia Labs, SundaeSwap, Spectrum, etc.) so the LLM can find idiomatic patterns by name or doc text.
 
-Recommended loop after every edit: `aiken_check` + `aiken_fmt`. Before referencing a symbol from another module or stdlib: `aiken_symbol_lookup`.
+Recommended workflow:
+
+- Before non-trivial Aiken work: `aiken_corpus_list` (pick repos by their `demonstrates` bullets), then `aiken_pattern_search` / `aiken_symbol_lookup` over the picked repos. Aiken is niche, so training-data Aiken is often wrong, real-codebase Aiken is the source of truth.
+- After every edit to a `.ak` file: `aiken_check` + `aiken_fmt`.
 
 ## Quick start
 
